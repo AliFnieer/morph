@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.2] - 2026-12-30
+
+### Fixed
+
+- Write valid PDFs from every supported source (text, Markdown, HTML, EPUB,
+  RTF, ODF, and Office files), split over as many pages as needed.
+- Render Markdown when converting to HTML instead of copying the source.
+- Use the source format for piped input (`--in -`), and detect it for JSON and
+  known binary formats when `--from` is omitted.
+- Read Office, ODF, and EPUB documents completely instead of cutting long ones
+  off, keep paragraphs and table cells apart, and decode entities such as
+  `&amp;`. Unreadable documents now report an error.
+- Keep spreadsheet columns aligned when cells are empty, and quote CSV values
+  from `xlsx` files where needed.
+- Keep JSON integers as integers when converting to TOML and other formats.
+
 ## [0.1.1] - 2026-11-04
 
 ### Added
@@ -41,6 +57,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Verbose/quiet/force flags, PDF text extraction, and fuzzy conversion suggestions.
 - CI workflow, GoReleaser release configuration, and integration test suite.
 
-[Unreleased]: https://github.com/AliFnieer/morph/compare/v0.1.1...HEAD
+[Unreleased]: https://github.com/AliFnieer/morph/compare/v0.1.2...HEAD
+[0.1.2]: https://github.com/AliFnieer/morph/releases/tag/v0.1.2
 [0.1.1]: https://github.com/AliFnieer/morph/releases/tag/v0.1.1
 [0.1.0]: https://github.com/AliFnieer/morph/releases/tag/v0.1.0
