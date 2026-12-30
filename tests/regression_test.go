@@ -3,6 +3,8 @@ package tests
 import (
 	"archive/zip"
 	"bytes"
+	"encoding/json"
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -123,5 +125,53 @@ func TestDocumentsToPDF(t *testing.T) {
 				t.Errorf("extracted %q, want it to contain %q", stdout.String(), text)
 			}
 		})
+	}
+}
+
+// Long documents used to be cut off after the first read of the zip entry.
+func TestLongDocumentsAreReadCompletely(t *testing.T) {
+	repeat := func(format string) string {
+		var b strings.Builder
+		for i := 0; i < 5000; i++ {
+			fmt.Fprintf(&b, format, i)
+		}
+		return b.String()
+	}
+	docs := map[string]map[string]string{
+		"a.docx": {"word/document.xml": "<w:body>" + repeat("<w:p><w:t>line %d &amp; more</w:t></w:p>") + "</w:body>"},
+		"a.pptx": {"ppt/slides/slide1.xml": "<p:sld>" + repeat("<a:p><a:t>line %d &amp; more</a:t></a:p>") + "</p:sld>"},
+		"a.odt":  {"content.xml": "<office:text>" + repeat("<text:p>line %d &amp; more</text:p>") + "</office:text>"},
+		"a.epub": {"ch1.xhtml": "<body>" + repeat("<p>line %d &amp; more</p>") + "</body>"},
+		"a.xlsx": {
+			"xl/sharedStrings.xml":     "<sst>" + repeat("<si><t>line %d &amp; more</t></si>") + "</sst>",
+			"xl/worksheets/sheet1.xml": "<worksheet>" + repeat(`<row><c t="s"><v>%d</v></c></row>`) + "</worksheet>",
+		},
+	}
+	want := repeat("line %d & more\n")
+	for name, files := range docs {
+		t.Run(name, func(t *testing.T) {
+			in := filepath.Join(t.TempDir(), name)
+			writeZip(t, in, files)
+			if got := pipeMorph(t, "", "--in", in, "--to", "txt", "--out", "-"); got != want {
+				t.Errorf("got %d bytes, want %d; starts with %.60q", len(got), len(want), got)
+			}
+		})
+	}
+}
+
+func TestSpreadsheetCells(t *testing.T) {
+	in := filepath.Join(t.TempDir(), "a.xlsx")
+	writeZip(t, in, map[string]string{
+		"xl/sharedStrings.xml": `<sst><si/><si><r><t>Smith, </t></r><r><t>Jo</t></r></si></sst>`,
+		"xl/worksheets/sheet1.xml": `<worksheet><cols><col min="1"/></cols><sheetData>` +
+			`<row r="1"><c r="A1" t="s"><v>1</v></c><c r="C1"><v>42</v></c></row></sheetData>` +
+			`<conditionalFormatting><cfRule/></conditionalFormatting></worksheet>`,
+	})
+	if got, want := pipeMorph(t, "", "--in", in, "--to", "csv", "--out", "-"), "\"Smith, Jo\",,42\n"; got != want {
+		t.Errorf("csv = %q, want %q", got, want)
+	}
+	var doc struct{ Text string }
+	if err := json.Unmarshal([]byte(pipeMorph(t, "", "--in", in, "--to", "json", "--out", "-")), &doc); err != nil {
+		t.Errorf("invalid JSON output: %v", err)
 	}
 }

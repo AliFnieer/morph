@@ -5,6 +5,7 @@ import (
 	"os"
 	"strings"
 
+	"github.com/AliFnieer/morph/internal/doctext"
 	"github.com/AliFnieer/morph/internal/pdfwrite"
 	"github.com/AliFnieer/morph/internal/registry"
 )
@@ -26,18 +27,9 @@ func (c *conv) Convert(in, out string) error {
 	}
 	defer r.Close()
 
-	var all string
-	for _, f := range r.File {
-		if f.Name == "content.xml" {
-			rc, err := f.Open()
-			if err == nil {
-				buf := make([]byte, 10*1024*1024)
-				n, _ := rc.Read(buf)
-				rc.Close()
-				all = extractText(string(buf[:n]))
-				break
-			}
-		}
+	all, err := doctext.ReadPart(&r.Reader, "content.xml", doctext.ODF)
+	if err != nil {
+		return err
 	}
 	outExt := getExt(out)
 	if outExt == "pdf" {
@@ -48,25 +40,6 @@ func (c *conv) Convert(in, out string) error {
 		return os.WriteFile(out, []byte(s), 0644)
 	}
 	return os.WriteFile(out, []byte(all), 0644)
-}
-
-func extractText(s string) string {
-	var res strings.Builder
-	inTag := false
-	for i := 0; i < len(s); i++ {
-		if s[i] == '<' {
-			inTag = true
-			continue
-		}
-		if s[i] == '>' {
-			inTag = false
-			continue
-		}
-		if !inTag {
-			res.WriteByte(s[i])
-		}
-	}
-	return strings.ReplaceAll(res.String(), "  ", " ")
 }
 
 func htmlEscape(s string) string {

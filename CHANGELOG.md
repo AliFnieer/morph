@@ -14,6 +14,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Render Markdown when converting to HTML instead of copying the source.
 - Use the source format for piped input (`--in -`), and detect it for JSON and
   known binary formats when `--from` is omitted.
+- Read Office, ODF, and EPUB documents completely instead of cutting long ones
+  off, keep paragraphs and table cells apart, and decode entities such as
+  `&amp;`. Unreadable documents now report an error.
+- Keep spreadsheet columns aligned when cells are empty, and quote CSV values
+  from `xlsx` files where needed.
 - Keep JSON integers as integers when converting to TOML and other formats.
 
 ## [0.1.1] - 2026-11-04

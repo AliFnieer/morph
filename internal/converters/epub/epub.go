@@ -5,6 +5,7 @@ import (
 	"os"
 	"strings"
 
+	"github.com/AliFnieer/morph/internal/doctext"
 	"github.com/AliFnieer/morph/internal/pdfwrite"
 	"github.com/AliFnieer/morph/internal/registry"
 )
@@ -29,16 +30,14 @@ func (c *conv) Convert(in, out string) error {
 	var parts []string
 	for _, f := range r.File {
 		if strings.HasSuffix(f.Name, ".html") || strings.HasSuffix(f.Name, ".xhtml") || strings.HasSuffix(f.Name, ".htm") {
-			rc, err := f.Open()
-			if err == nil {
-				buf := make([]byte, 5*1024*1024)
-				n, _ := rc.Read(buf)
-				rc.Close()
-				parts = append(parts, stripHTML(string(buf[:n])))
+			text, err := doctext.ReadFile(f, doctext.HTML)
+			if err != nil {
+				return err
 			}
+			parts = append(parts, text)
 		}
 	}
-	all := strings.Join(parts, "\n\n")
+	all := strings.Join(parts, "\n")
 	outExt := getExt(out)
 	if outExt == "html" {
 		s := "<html><body><pre>" + htmlEscape(all) + "</pre></body></html>"
@@ -48,28 +47,6 @@ func (c *conv) Convert(in, out string) error {
 		return pdfwrite.WriteText(out, all)
 	}
 	return os.WriteFile(out, []byte(all), 0644)
-}
-
-func stripHTML(s string) string {
-	var res strings.Builder
-	inTag := false
-	for i := 0; i < len(s); i++ {
-		if s[i] == '<' {
-			inTag = true
-			continue
-		}
-		if s[i] == '>' {
-			inTag = false
-			continue
-		}
-		if !inTag {
-			res.WriteByte(s[i])
-		}
-	}
-	s = strings.ReplaceAll(res.String(), "  ", " ")
-	s = strings.ReplaceAll(s, "&nbsp;", " ")
-	s = strings.ReplaceAll(s, "&amp;", "&")
-	return s
 }
 
 func htmlEscape(s string) string {
