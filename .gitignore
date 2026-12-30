@@ -36,3 +36,4 @@ go.work.sum
 /morph
 /cmd/morph/morph
 /dist/
+/morph-api
