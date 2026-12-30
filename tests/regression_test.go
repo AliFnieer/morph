@@ -1,6 +1,7 @@
 package tests
 
 import (
+	"archive/zip"
 	"bytes"
 	"os"
 	"os/exec"
@@ -58,5 +59,69 @@ func TestMarkdownToHTMLIsRendered(t *testing.T) {
 		if !strings.Contains(got, want) {
 			t.Errorf("output is missing %q:\n%s", want, got)
 		}
+	}
+}
+
+func writeZip(t *testing.T, path string, files map[string]string) {
+	t.Helper()
+	f, err := os.Create(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer f.Close()
+	w := zip.NewWriter(f)
+	for name, content := range files {
+		entry, err := w.Create(name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := entry.Write([]byte(content)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := w.Close(); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// Every converter that can write a PDF must produce one that readers accept.
+func TestDocumentsToPDF(t *testing.T) {
+	pdftotext, err := exec.LookPath("pdftotext")
+	if err != nil {
+		t.Skip("pdftotext not available")
+	}
+	const text = `Hello (world) café`
+	zipped := map[string]map[string]string{
+		"a.epub": {"ch1.xhtml": "<p>" + text + "</p>"},
+		"a.odt":  {"content.xml": "<text:p>" + text + "</text:p>"},
+		"a.ods":  {"content.xml": "<text:p>" + text + "</text:p>"},
+		"a.odp":  {"content.xml": "<text:p>" + text + "</text:p>"},
+		"a.docx": {"word/document.xml": "<w:p><w:t>" + text + "</w:t></w:p>"},
+		"a.pptx": {"ppt/slides/slide1.xml": "<a:p><a:t>" + text + "</a:t></a:p>"},
+		"a.xlsx": {"xl/worksheets/sheet1.xml": `<row r="1"><c t="inlineStr"><is><t>` + text + `</t></is></c></row>`},
+	}
+	dir := t.TempDir()
+	names := []string{"a.rtf"}
+	if err := os.WriteFile(filepath.Join(dir, "a.rtf"), []byte(`{\rtf1\ansi `+text+`}`), 0644); err != nil {
+		t.Fatal(err)
+	}
+	for name, files := range zipped {
+		writeZip(t, filepath.Join(dir, name), files)
+		names = append(names, name)
+	}
+	for _, name := range names {
+		t.Run(name, func(t *testing.T) {
+			out := filepath.Join(dir, name+".pdf")
+			runMorph(t, "--in", filepath.Join(dir, name), "--to", "pdf", "--out", out)
+			var stdout, stderr bytes.Buffer
+			cmd := exec.Command(pdftotext, "-enc", "UTF-8", out, "-")
+			cmd.Stdout, cmd.Stderr = &stdout, &stderr
+			if err := cmd.Run(); err != nil || stderr.Len() > 0 {
+				t.Fatalf("pdftotext: %v\n%s", err, stderr.String())
+			}
+			if !strings.Contains(stdout.String(), text) {
+				t.Errorf("extracted %q, want it to contain %q", stdout.String(), text)
+			}
+		})
 	}
 }
