@@ -20,12 +20,25 @@ func Register(c Converter) {
 }
 
 func Get(from, to string) Converter {
+	var best Converter
+	bestScope := 0
+
 	for _, c := range converters {
-		if contains(c.From(), from) && contains(c.To(), to) {
-			return c
+		if !contains(c.From(), from) || !contains(c.To(), to) {
+			continue
+		}
+
+		// Prefer the most specific converter so narrow implementations (for
+		// example the text or OOXML writers) are not shadowed by broad
+		// pass-through converters that happen to claim the same pair.
+		scope := len(c.From()) * len(c.To())
+		if best == nil || scope < bestScope {
+			best = c
+			bestScope = scope
 		}
 	}
-	return nil
+
+	return best
 }
 
 func List() {

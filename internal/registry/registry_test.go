@@ -40,6 +40,28 @@ func TestRegisterAndGet(t *testing.T) {
 	}
 }
 
+func TestGetPrefersMostSpecificConverter(t *testing.T) {
+	withRegistry(t,
+		fakeConverter{
+			name: "broad",
+			from: []string{"txt", "csv", "json", "md", "html"},
+			to:   []string{"txt", "csv", "json", "md", "html"},
+		},
+		fakeConverter{
+			name: "specific",
+			from: []string{"csv"},
+			to:   []string{"json"},
+		},
+	)
+
+	if got := Get("csv", "json"); got == nil || got.Name() != "specific" {
+		t.Fatalf("Get(csv, json) = %v, want specific", got)
+	}
+	if got := Get("txt", "html"); got == nil || got.Name() != "broad" {
+		t.Fatalf("Get(txt, html) = %v, want broad", got)
+	}
+}
+
 func TestRegisterAppends(t *testing.T) {
 	withRegistry(t)
 	Register(fakeConverter{name: "one", from: []string{"a"}, to: []string{"b"}})
