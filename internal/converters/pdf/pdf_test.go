@@ -135,7 +135,7 @@ func TestReaderDecodesWrittenAccents(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if string(got) != "café" {
+	if string(got) != "café\n" {
 		t.Errorf("got %q, want café", got)
 	}
 }

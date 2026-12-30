@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Read text from ordinary PDFs, which are compressed, instead of writing an
+  empty file. Lines, word spacing, and Arabic text are kept, and PDFs that are
+  scanned or protected with a password now report an error.
 - Prefer the most specific converter, so `csv` to `json` no longer copies the
   file unchanged.
 - Report an error when a list is converted to `ini` instead of copying the JSON.
