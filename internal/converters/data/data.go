@@ -1,7 +1,10 @@
 package dataconv
 
 import (
+	"bytes"
 	"encoding/json"
+	"errors"
+	"io"
 	"os"
 	"strings"
 
@@ -43,7 +46,7 @@ func (c *conv) Convert(in, out string) error {
 			return err
 		}
 	} else if inExt == "json" {
-		if err := json.Unmarshal(data, &v); err != nil {
+		if err := unmarshalJSON(data, &v); err != nil {
 			return err
 		}
 	} else if inExt == "jsonl" || inExt == "ndjson" {
@@ -55,7 +58,7 @@ func (c *conv) Convert(in, out string) error {
 				continue
 			}
 			var item interface{}
-			if err := json.Unmarshal([]byte(l), &item); err != nil {
+			if err := unmarshalJSON([]byte(l), &item); err != nil {
 				return err
 			}
 			arr = append(arr, item)
@@ -167,6 +170,52 @@ func (c *conv) Convert(in, out string) error {
 	}
 
 	return os.WriteFile(out, data, 0644)
+}
+
+// unmarshalJSON decodes data like json.Unmarshal, but keeps integers as
+// integers instead of turning every number into a float64.
+func unmarshalJSON(data []byte, v *interface{}) error {
+	dec := json.NewDecoder(bytes.NewReader(data))
+	dec.UseNumber()
+	var raw interface{}
+	if err := dec.Decode(&raw); err != nil {
+		return err
+	}
+	if _, err := dec.Token(); err != io.EOF {
+		return errors.New("invalid JSON: unexpected data after top-level value")
+	}
+	val, err := convertNumbers(raw)
+	if err != nil {
+		return err
+	}
+	*v = val
+	return nil
+}
+
+// convertNumbers replaces each json.Number with an int64 when it fits and a
+// float64 otherwise.
+func convertNumbers(v interface{}) (interface{}, error) {
+	var err error
+	switch t := v.(type) {
+	case json.Number:
+		if i, err := t.Int64(); err == nil {
+			return i, nil
+		}
+		return t.Float64()
+	case map[string]interface{}:
+		for k, item := range t {
+			if t[k], err = convertNumbers(item); err != nil {
+				return nil, err
+			}
+		}
+	case []interface{}:
+		for i, item := range t {
+			if t[i], err = convertNumbers(item); err != nil {
+				return nil, err
+			}
+		}
+	}
+	return v, nil
 }
 
 func toStr(v interface{}) string {

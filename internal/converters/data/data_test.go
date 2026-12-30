@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"gopkg.in/yaml.v3"
@@ -172,5 +173,37 @@ func TestToStr(t *testing.T) {
 	}
 	if got := toStr(1); got != "1" {
 		t.Errorf("toStr(int) = %q, want 1", got)
+	}
+}
+
+func TestConvertJSONKeepsIntegers(t *testing.T) {
+	src := []byte(`{"port":8080,"ratio":0.5,"whole":1.0,"big":9007199254740993,"list":[1,{"n":-2}]}`)
+	cases := map[string][]string{
+		"toml": {"port = 8080\n", "ratio = 0.5\n", "whole = 1.0\n", "big = 9007199254740993\n", "n = -2"},
+		"yaml": {"port: 8080\n", "ratio: 0.5\n", "big: 9007199254740993\n", "- 1\n", "\"n\": -2\n"},
+	}
+	for ext, wants := range cases {
+		t.Run(ext, func(t *testing.T) {
+			dir := t.TempDir()
+			in := writeTemp(t, dir, "in.json", src)
+			out := filepath.Join(dir, "out."+ext)
+			if err := (&conv{}).Convert(in, out); err != nil {
+				t.Fatal(err)
+			}
+			got := string(readFile(t, out))
+			for _, want := range wants {
+				if !strings.Contains(got, want) {
+					t.Errorf("output is missing %q:\n%s", want, got)
+				}
+			}
+		})
+	}
+}
+
+func TestConvertRejectsTrailingJSON(t *testing.T) {
+	dir := t.TempDir()
+	in := writeTemp(t, dir, "in.json", []byte(`{"a":1} extra`))
+	if err := (&conv{}).Convert(in, filepath.Join(dir, "out.yaml")); err == nil {
+		t.Fatal("expected error for trailing data")
 	}
 }

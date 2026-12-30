@@ -21,37 +21,39 @@ func Detect(path string) (string, error) {
 	ext := strings.ToLower(strings.TrimPrefix(getExt(path), "."))
 
 	// Try magic first for common types
-	if len(buf) >= 4 {
-		// PNG
-		if buf[0] == 0x89 && buf[1] == 0x50 && buf[2] == 0x4E && buf[3] == 0x47 {
-			return "png", nil
+	if m := Magic(buf); m != "" {
+		// ZIP could be zip or an office/epub container; prefer the extension
+		if m == "zip" && ext != "" {
+			return ext, nil
 		}
-		// JPG
-		if buf[0] == 0xFF && buf[1] == 0xD8 {
-			return "jpg", nil
-		}
-		// GIF
-		if string(buf[0:3]) == "GIF" {
-			return "gif", nil
-		}
-		// PDF
-		if string(buf[0:4]) == "%PDF" {
-			return "pdf", nil
-		}
-		// ZIP based (docx/xlsx/pptx/odt etc often zip)
-		if buf[0] == 0x50 && buf[1] == 0x4B {
-			// Could be zip or office openxml; fallback to ext
-			if ext != "" {
-				return ext, nil
-			}
-			return "zip", nil
-		}
+		return m, nil
 	}
 
 	if ext == "" {
 		return "", errors.New("could not detect format (no extension/magic match)")
 	}
 	return ext, nil
+}
+
+// Magic identifies a format from leading bytes alone, returning "" when the
+// content has no known signature.
+func Magic(buf []byte) string {
+	if len(buf) < 4 {
+		return ""
+	}
+	switch {
+	case string(buf[:4]) == "\x89PNG":
+		return "png"
+	case buf[0] == 0xFF && buf[1] == 0xD8:
+		return "jpg"
+	case string(buf[:3]) == "GIF":
+		return "gif"
+	case string(buf[:4]) == "%PDF":
+		return "pdf"
+	case string(buf[:2]) == "PK":
+		return "zip"
+	}
+	return ""
 }
 
 func getExt(path string) string {

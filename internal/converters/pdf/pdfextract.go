@@ -4,8 +4,10 @@ import (
 	"os"
 	"regexp"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/AliFnieer/morph/internal/registry"
+	"golang.org/x/text/encoding/charmap"
 )
 
 type pdfReader struct{}
@@ -34,6 +36,12 @@ func (c *pdfReader) Convert(in, out string) error {
 			txt = strings.ReplaceAll(txt, `\(`, "(")
 			txt = strings.ReplaceAll(txt, `\)`, ")")
 			txt = strings.ReplaceAll(txt, `\\`, `\`)
+			if !utf8.ValidString(txt) {
+				// buildPDF writes text in this encoding
+				if dec, err := charmap.Windows1252.NewDecoder().String(txt); err == nil {
+					txt = dec
+				}
+			}
 			parts = append(parts, txt)
 		}
 	}
