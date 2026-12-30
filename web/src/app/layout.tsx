@@ -15,7 +15,7 @@ const geistMono = Geist_Mono({
 
 const title = "morph — local-first file conversion";
 const description =
-  "Convert documents, images, data, archives and media with a fast, privacy-first engine. Files are processed locally by a Go + Gin API and never sent to a third party.";
+  "Convert documents, images, data and archives with a fast, privacy-first engine. Files are processed locally by a Go + Gin API and never sent to a third party.";
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL;
 
@@ -30,7 +30,7 @@ export const metadata: Metadata = {
   keywords: [
     "file conversion",
     "offline converter",
-    "pdf to docx",
+    "markdown to docx",
     "image converter",
     "json yaml toml",
     "privacy first",

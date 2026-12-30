@@ -14,12 +14,12 @@ const FORMAT_CHIPS = [
   "md",
   "csv",
   "zip",
-  "mp4",
+  "odt",
   "svg",
   "epub",
   "xlsx",
   "html",
-  "wav",
+  "rtf",
   "toml",
 ];
 
@@ -67,7 +67,7 @@ export function PipelinePreview() {
         </div>
 
         <div className="mt-6 flex items-center gap-2.5">
-          <FileCard ext="pdf" filename="report.pdf" className="animate-float" />
+          <FileCard ext="docx" filename="report.docx" className="animate-float" />
           <div className="flex flex-1 flex-col items-center gap-1.5">
             <div className="relative h-px w-full bg-gradient-to-r from-brand/10 via-brand to-accent/30">
               <span className="absolute left-1/2 top-1/2 flex size-6 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-brand/30 bg-surface text-brand shadow-sm">
@@ -79,8 +79,8 @@ export function PipelinePreview() {
             </span>
           </div>
           <FileCard
-            ext="docx"
-            filename="report.docx"
+            ext="pdf"
+            filename="report.pdf"
             className="animate-float-slow"
           />
         </div>
@@ -114,7 +114,7 @@ export function PipelinePreview() {
 
       <div className="absolute -right-3 -top-4 hidden rotate-3 rounded-xl border border-border bg-surface/90 px-3 py-2 shadow-lg backdrop-blur sm:block">
         <p className="font-mono text-[10px] uppercase tracking-wide text-muted-foreground">
-          433 pairs
+          Go engine
         </p>
         <p className="text-[10px] font-medium">one registry</p>
       </div>

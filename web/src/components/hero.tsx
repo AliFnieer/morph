@@ -43,7 +43,7 @@ export function Hero() {
           </h1>
 
           <p className="mt-5 max-w-xl text-[15px] leading-7 text-muted-foreground sm:text-base">
-            Morph converts documents, images, data, archives and media without
+            Morph converts documents, images, data and archives without
             sending a byte to the cloud. Drop a file, pick a target, and get a
             clean result in milliseconds.
           </p>

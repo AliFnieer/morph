@@ -621,11 +621,11 @@ function Dropzone({
           )}
         </p>
         <p className="mx-auto mt-1.5 max-w-sm text-[11px] leading-relaxed text-muted-foreground">
-          Documents, images, data, archives, audio and video · up to{" "}
+          Documents, images, data and archives · up to{" "}
           {formatBytes(maxUpload)} per file
         </p>
         <div className="mt-4 flex flex-wrap justify-center gap-1.5">
-          {["pdf", "docx", "png", "json", "zip", "mp4"].map((ext) => (
+          {["pdf", "docx", "png", "json", "zip", "epub"].map((ext) => (
             <span
               key={ext}
               className="rounded-md border border-border bg-surface/70 px-1.5 py-0.5 font-mono text-[9px] font-semibold uppercase tracking-wide text-muted-foreground"
