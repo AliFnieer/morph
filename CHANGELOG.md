@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Use the source format for piped input (`--in -`), and detect it for JSON and
+  known binary formats when `--from` is omitted.
 - Keep JSON integers as integers when converting to TOML and other formats.
 
 ## [0.1.1] - 2026-11-04

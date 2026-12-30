@@ -1,6 +1,8 @@
 package cli
 
 import (
+	"bytes"
+	"encoding/json"
 	"errors"
 	"flag"
 	"fmt"
@@ -121,15 +123,18 @@ func Run(args []string) error {
 
 func convertOne(input, dstFmt, output, from string, force, quiet, verbose bool) error {
 	start := time.Now()
-	var tmpIn string
+	srcFmt := strings.ToLower(from)
 
 	if input == "-" {
 		data, err := io.ReadAll(os.Stdin)
 		if err != nil {
 			return err
 		}
-		tmpIn = "/tmp/morph-stdin-" + fmt.Sprintf("%d", os.Getpid()) + "-" + fmt.Sprintf("%d", time.Now().UnixNano())
-		if err := os.WriteFile(tmpIn, data, 0644); err != nil {
+		if srcFmt == "" {
+			srcFmt = detectStdin(data, dstFmt)
+		}
+		tmpIn, err := writeStdinTemp(data, srcFmt)
+		if err != nil {
 			return err
 		}
 		defer func() { _ = os.Remove(tmpIn) }()
@@ -158,17 +163,12 @@ func convertOne(input, dstFmt, output, from string, force, quiet, verbose bool) 
 		}
 	}
 
-	srcFmt := strings.ToLower(from)
 	if srcFmt == "" {
-		if !strings.Contains(input, "morph-stdin") {
-			detected, err := detect.Detect(input)
-			if err != nil {
-				return err
-			}
-			srcFmt = detected
-		} else {
-			srcFmt = dstFmt
+		detected, err := detect.Detect(input)
+		if err != nil {
+			return err
 		}
+		srcFmt = detected
 	}
 
 	c := registry.Get(srcFmt, dstFmt)
@@ -197,6 +197,37 @@ func convertOne(input, dstFmt, output, from string, force, quiet, verbose bool) 
 		fmt.Printf("Saved to %s\n", out)
 	}
 	return nil
+}
+
+// detectStdin guesses the format of piped data, which has no file name to go
+// by. Unrecognised data is assumed to already be in the target format.
+func detectStdin(data []byte, dstFmt string) string {
+	if m := detect.Magic(data); m != "" {
+		return m
+	}
+	trimmed := bytes.TrimSpace(data)
+	if len(trimmed) > 0 && (trimmed[0] == '{' || trimmed[0] == '[') && json.Valid(trimmed) {
+		return "json"
+	}
+	return dstFmt
+}
+
+// writeStdinTemp stores piped data in a temporary file. The file carries the
+// source format as its extension because converters choose a parser from it.
+func writeStdinTemp(data []byte, srcFmt string) (string, error) {
+	f, err := os.CreateTemp("", "morph-stdin-*."+srcFmt)
+	if err != nil {
+		return "", err
+	}
+	_, err = f.Write(data)
+	if cerr := f.Close(); err == nil {
+		err = cerr
+	}
+	if err != nil {
+		_ = os.Remove(f.Name())
+		return "", err
+	}
+	return f.Name(), nil
 }
 
 func suggest(from, to string) error {
