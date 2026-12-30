@@ -2,7 +2,9 @@ package tests
 
 import (
 	"bytes"
+	"os"
 	"os/exec"
+	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -41,5 +43,20 @@ func TestStdinUsesSourceFormat(t *testing.T) {
 				t.Errorf("got %q, want %q", got, c.want)
 			}
 		})
+	}
+}
+
+// Checks the whole CLI, because the bug was in which converter got picked.
+func TestMarkdownToHTMLIsRendered(t *testing.T) {
+	dir := t.TempDir()
+	in := filepath.Join(dir, "notes.md")
+	if err := os.WriteFile(in, []byte("# Title\n\nHello **world**\n"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	got := pipeMorph(t, "", "--in", in, "--to", "html", "--out", "-")
+	for _, want := range []string{"<h1>Title</h1>", "<strong>world</strong>"} {
+		if !strings.Contains(got, want) {
+			t.Errorf("output is missing %q:\n%s", want, got)
+		}
 	}
 }

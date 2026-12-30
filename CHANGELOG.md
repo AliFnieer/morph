@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Render Markdown when converting to HTML instead of copying the source.
 - Use the source format for piped input (`--in -`), and detect it for JSON and
   known binary formats when `--from` is omitted.
 - Keep JSON integers as integers when converting to TOML and other formats.
