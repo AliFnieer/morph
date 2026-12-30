@@ -8,7 +8,7 @@
 ## Features
 - Offline only, privacy-focused CLI
 - Flags-based: `morph --in file --to format [--out file] [--from format]`
-- Many formats: images, text/data (json/yaml/toml/csv/ndjson), html/md, pdf, office (docx/xlsx/pptx/odt/ods/odp), epub, rtf, svg, archives (zip/tar/gz/tar.xz/tar.bz2), etc.
+- Many formats: images, text/data (json/yaml/toml/csv/ndjson/ini), html/md, pdf, office (docx/xlsx/pptx/odt/ods/odp), epub, rtf, svg, archives (zip/tar/tar.gz/tar.xz/tar.bz2)
 - Registry-based design for easy extension
 - Optional Gin JSON API and Next.js web UI
 
@@ -23,7 +23,7 @@ go install ./cmd/morph
 
 ## Usage
 ```bash
-morph --in file.pdf --to docx
+morph --in notes.md --to docx
 morph --in image.png --to jpg
 morph doctor
 morph --list
