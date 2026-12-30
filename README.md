@@ -10,6 +10,7 @@
 - Flags-based: `morph --in file --to format [--out file] [--from format]`
 - Many formats: images, text/data (json/yaml/toml/csv/ndjson), html/md, pdf, office (docx/xlsx/pptx/odt/ods/odp), epub, rtf, svg, archives (zip/tar/gz/tar.xz/tar.bz2), etc.
 - Registry-based design for easy extension
+- Optional Gin JSON API and Next.js web UI
 
 ## Install
 ```bash
@@ -29,6 +30,42 @@ morph --list
 morph --list-json
 morph completion bash > /etc/bash_completion.d/morph
 ```
+
+## Web UI
+A Next.js interface lives in [`web/`](web/README.md). It uses the local Gin API
+for conversion and keeps conversion history in the browser.
+
+```bash
+# Terminal 1: start the API
+go run ./cmd/morph-api
+
+# Terminal 2: start the UI
+cd web
+bun install
+bun run dev
+```
+
+Open <http://localhost:3000>. The UI proxies `/api/v1/*` to
+`http://localhost:8080`; override it with `MORPH_API_ORIGIN`.
+
+### API
+The optional HTTP API exposes the same registry as the CLI:
+
+```bash
+go run ./cmd/morph-api
+curl http://localhost:8080/api/v1/info
+curl -X POST http://localhost:8080/api/v1/convert \
+  -F file=@data.csv -F to=json
+```
+
+Endpoints: `GET /api/v1/health`, `GET /api/v1/info`,
+`GET /api/v1/conversions`, `GET /api/v1/formats`,
+`POST /api/v1/convert`, and `GET /api/v1/download/:id`.
+
+API environment variables: `MORPH_API_ADDR` (default `:8080`),
+`MORPH_API_MAX_UPLOAD_MB` (default `100`),
+`MORPH_API_ARTIFACT_TTL_MIN` (default `30`), `MORPH_API_TEMP_DIR`, and
+`MORPH_API_ORIGINS` (default `http://localhost:3000,http://127.0.0.1:3000`).
 
 ## Notes
 - Offline only, privacy-focused
