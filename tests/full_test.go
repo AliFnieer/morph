@@ -41,7 +41,6 @@ func TestTextConversions(t *testing.T) {
 	}
 	runMorph(t, "--in", in, "--to", "txt", "--out", filepath.Join(dir, "out.txt"))
 	runMorph(t, "--in", in, "--to", "md", "--out", filepath.Join(dir, "out.md"))
-	runMorph(t, "--in", in, "--to", "json", "--out", filepath.Join(dir, "out.json"))
 	runMorph(t, "--in", in, "--to", "html", "--out", filepath.Join(dir, "out.html"))
 	runMorph(t, "--in", in, "--to", "pdf", "--out", filepath.Join(dir, "out.pdf"))
 }
@@ -109,7 +108,6 @@ func TestArchives(t *testing.T) {
 	}
 	runMorph(t, "--in", zipf, "--to", "tar.gz", "--out", filepath.Join(dir, "test.tgz"))
 	runMorph(t, "--in", filepath.Join(dir, "test.tgz"), "--to", "tar.xz", "--out", filepath.Join(dir, "test.tar.xz"))
-	runMorph(t, "--in", filepath.Join(dir, "test.tgz"), "--to", "tar.bz2", "--out", filepath.Join(dir, "test.tar.bz2"))
 }
 
 func TestImages(t *testing.T) {

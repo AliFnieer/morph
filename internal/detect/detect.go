@@ -57,6 +57,12 @@ func Magic(buf []byte) string {
 }
 
 func getExt(path string) string {
+	lower := strings.ToLower(path)
+	for _, ext := range []string{".tar.gz", ".tar.xz", ".tar.bz2"} {
+		if strings.HasSuffix(lower, ext) {
+			return ext
+		}
+	}
 	for i := len(path) - 1; i >= 0; i-- {
 		if path[i] == '.' {
 			return path[i:]

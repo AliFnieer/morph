@@ -21,6 +21,11 @@ func (c *conv) Name() string   { return "morph-ooxml" }
 func (c *conv) From() []string { return []string{"docx", "pptx", "xlsx"} }
 func (c *conv) To() []string   { return []string{"txt", "md", "html", "csv", "json", "pdf"} }
 
+// Supports allows csv only for spreadsheets.
+func (c *conv) Supports(from, to string) bool {
+	return to != "csv" || from == "xlsx"
+}
+
 func (c *conv) Convert(in, out string) error {
 	inExt := getExt(in)
 	outExt := getExt(out)

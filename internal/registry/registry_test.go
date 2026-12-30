@@ -40,6 +40,28 @@ func TestRegisterAndGet(t *testing.T) {
 	}
 }
 
+func TestGetPrefersMostSpecificConverter(t *testing.T) {
+	withRegistry(t,
+		fakeConverter{
+			name: "broad",
+			from: []string{"txt", "csv", "json", "md", "html"},
+			to:   []string{"txt", "csv", "json", "md", "html"},
+		},
+		fakeConverter{
+			name: "specific",
+			from: []string{"csv"},
+			to:   []string{"json"},
+		},
+	)
+
+	if got := Get("csv", "json"); got == nil || got.Name() != "specific" {
+		t.Fatalf("Get(csv, json) = %v, want specific", got)
+	}
+	if got := Get("txt", "html"); got == nil || got.Name() != "broad" {
+		t.Fatalf("Get(txt, html) = %v, want broad", got)
+	}
+}
+
 func TestRegisterAppends(t *testing.T) {
 	withRegistry(t)
 	Register(fakeConverter{name: "one", from: []string{"a"}, to: []string{"b"}})
@@ -65,17 +87,16 @@ func TestAllPairsAndCount(t *testing.T) {
 
 func TestCategory(t *testing.T) {
 	cases := map[string]string{
-		"stdlib-image":     "Images",
-		"x/image":          "Images",
-		"oksvg":            "Vector",
-		"morph-data":       "Data/Config",
-		"stdlib-text":      "Text/Markup",
-		"morph-pdf":        "Documents",
-		"morph-ooxml":      "Office (OOXML)",
-		"morph-archive":    "Archives",
-		"morph-audio":      "Audio",
-		"morph-video-stub": "Video",
-		"unknown":          "Other",
+		"stdlib-image":  "Images",
+		"x/image":       "Images",
+		"oksvg":         "Vector",
+		"morph-data":    "Data/Config",
+		"stdlib-text":   "Text/Markup",
+		"morph-pdf":     "Documents",
+		"morph-ooxml":   "Office (OOXML)",
+		"morph-archive": "Archives",
+		"morph-audio":   "Audio",
+		"unknown":       "Other",
 	}
 	for name, want := range cases {
 		if got := category(name); got != want {

@@ -117,23 +117,6 @@ func TestConvertINIAndEnvToJSON(t *testing.T) {
 	}
 }
 
-func TestConvertXMLToJSON(t *testing.T) {
-	dir := t.TempDir()
-	in := writeTemp(t, dir, "in.xml", []byte("<r><a>1</a></r>"))
-	out := filepath.Join(dir, "out.json")
-
-	if err := (&conv{}).Convert(in, out); err != nil {
-		t.Fatal(err)
-	}
-	var got map[string]string
-	if err := json.Unmarshal(readFile(t, out), &got); err != nil {
-		t.Fatal(err)
-	}
-	if got["raw_xml"] != "<r><a>1</a></r>" {
-		t.Fatalf("raw_xml = %q", got["raw_xml"])
-	}
-}
-
 func TestConvertJSONToTxt(t *testing.T) {
 	dir := t.TempDir()
 	in := writeTemp(t, dir, "in.json", []byte(`{"a":1}`))
@@ -205,5 +188,13 @@ func TestConvertRejectsTrailingJSON(t *testing.T) {
 	in := writeTemp(t, dir, "in.json", []byte(`{"a":1} extra`))
 	if err := (&conv{}).Convert(in, filepath.Join(dir, "out.yaml")); err == nil {
 		t.Fatal("expected error for trailing data")
+	}
+}
+
+func TestConvertListToINIFails(t *testing.T) {
+	dir := t.TempDir()
+	in := writeTemp(t, dir, "in.json", []byte(`[{"a":1}]`))
+	if err := (&conv{}).Convert(in, filepath.Join(dir, "out.ini")); err == nil {
+		t.Fatal("converting a list to ini should fail")
 	}
 }

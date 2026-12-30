@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Read text from ordinary PDFs, which are compressed, instead of writing an
+  empty file. Lines, word spacing, and Arabic text are kept, and PDFs that are
+  scanned or protected with a password now report an error.
+- Prefer the most specific converter, so `csv` to `json` no longer copies the
+  file unchanged.
+- Report an error when a list is converted to `ini` instead of copying the JSON.
+- Read the audio data of `wav` files that contain metadata.
+- Detect `.tar.gz`, `.tar.xz`, and `.tar.bz2` files by their full extension.
+
+### Removed
+
+- Conversions that always failed or only copied the file under a new name:
+  video, most audio, `heic`, `avif`, and raw files, writing `bz2` archives,
+  `xml`, and text pairs such as `md` to `json`.
+
 ## [0.1.2] - 2026-12-30
 
 ### Fixed

@@ -279,7 +279,7 @@ Flags:
   -h, --help   Show help
 
 Examples:
-  morph --in document.pdf --to docx
+  morph --in notes.md --to docx
   morph --in "*.png" --to jpg
   morph --in ./images/ --to webp
   morph --in data.csv --to json

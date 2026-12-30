@@ -3,6 +3,7 @@ package registry
 import (
 	"encoding/json"
 	"fmt"
+	"slices"
 	"sort"
 )
 
@@ -13,19 +14,60 @@ type Converter interface {
 	To() []string
 }
 
+// Selective is implemented by converters that cannot handle every combination
+// of their From and To formats.
+type Selective interface {
+	Supports(from, to string) bool
+}
+
 var converters []Converter
 
 func Register(c Converter) {
 	converters = append(converters, c)
 }
 
-func Get(from, to string) Converter {
-	for _, c := range converters {
-		if contains(c.From(), from) && contains(c.To(), to) {
-			return c
+func supports(c Converter, from, to string) bool {
+	if !slices.Contains(c.From(), from) || !slices.Contains(c.To(), to) {
+		return false
+	}
+	selective, ok := c.(Selective)
+	return !ok || selective.Supports(from, to)
+}
+
+// pairsOf returns the conversions a converter performs. Writing a format back
+// to itself is allowed but is not a conversion, so it is left out.
+func pairsOf(c Converter) []Pair {
+	var out []Pair
+	for _, f := range c.From() {
+		for _, t := range c.To() {
+			if f != t && supports(c, f, t) {
+				out = append(out, Pair{From: f, To: t})
+			}
 		}
 	}
-	return nil
+	return out
+}
+
+func Get(from, to string) Converter {
+	var best Converter
+	bestScope := 0
+
+	for _, c := range converters {
+		if !supports(c, from, to) {
+			continue
+		}
+
+		// Prefer the most specific converter so narrow implementations (for
+		// example the text or OOXML writers) are not shadowed by broad
+		// pass-through converters that happen to claim the same pair.
+		scope := len(pairsOf(c))
+		if best == nil || scope < bestScope {
+			best = c
+			bestScope = scope
+		}
+	}
+
+	return best
 }
 
 func List() {
@@ -36,10 +78,8 @@ func List() {
 		if groups[cat] == nil {
 			groups[cat] = map[string]bool{}
 		}
-		for _, f := range c.From() {
-			for _, t := range c.To() {
-				groups[cat][fmt.Sprintf("%s -> %s", f, t)] = true
-			}
+		for _, p := range pairsOf(c) {
+			groups[cat][fmt.Sprintf("%s -> %s", p.From, p.To)] = true
 		}
 	}
 	var cats []string
@@ -69,32 +109,19 @@ func ListJSON() {
 		Category string `json:"category"`
 	}
 	var out []pair
-	type p struct{ f, t string }
-	seen := map[p]bool{}
+	seen := map[Pair]bool{}
 	for _, c := range converters {
 		cat := category(c.Name())
-		for _, f := range c.From() {
-			for _, t := range c.To() {
-				pr := p{f, t}
-				if seen[pr] {
-					continue
-				}
-				seen[pr] = true
-				out = append(out, pair{From: f, To: t, Via: c.Name(), Category: cat})
+		for _, p := range pairsOf(c) {
+			if seen[p] {
+				continue
 			}
+			seen[p] = true
+			out = append(out, pair{From: p.From, To: p.To, Via: c.Name(), Category: cat})
 		}
 	}
 	b, _ := json.MarshalIndent(out, "", "  ")
 	fmt.Println(string(b))
-}
-
-func contains(list []string, s string) bool {
-	for _, v := range list {
-		if v == s {
-			return true
-		}
-	}
-	return false
 }
 
 func category(name string) string {
@@ -107,11 +134,9 @@ func category(name string) string {
 		return "Data/Config"
 	case "stdlib-text", "morph-html":
 		return "Text/Markup"
-	case "morph-pdf", "morph-pdf-minimal":
+	case "morph-pdf", "morph-pdf-reader":
 		return "Documents"
-	case "morph-office-minimal":
-		return "Office"
-	case "morph-ooxml":
+	case "morph-ooxml", "morph-ooxml-writer", "morph-ooxml-xlsx-writer":
 		return "Office (OOXML)"
 	case "morph-odf":
 		return "Office (ODF)"
@@ -123,10 +148,6 @@ func category(name string) string {
 		return "Archives"
 	case "morph-audio":
 		return "Audio"
-	case "morph-video-stub":
-		return "Video"
-	case "morph-raw-copy":
-		return "Raw/Other"
 	default:
 		return "Other"
 	}
@@ -138,19 +159,15 @@ type Pair struct {
 }
 
 func AllPairs() []Pair {
-	type p struct{ f, t string }
-	seen := map[p]bool{}
+	seen := map[Pair]bool{}
 	var out []Pair
 	for _, c := range converters {
-		for _, f := range c.From() {
-			for _, t := range c.To() {
-				pr := p{f, t}
-				if seen[pr] {
-					continue
-				}
-				seen[pr] = true
-				out = append(out, Pair{From: f, To: t})
+		for _, p := range pairsOf(c) {
+			if seen[p] {
+				continue
 			}
+			seen[p] = true
+			out = append(out, p)
 		}
 	}
 	return out

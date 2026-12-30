@@ -1,8 +1,9 @@
 package audioconv
 
 import (
+	"encoding/binary"
+	"errors"
 	"os"
-	"strings"
 
 	"github.com/AliFnieer/morph/internal/registry"
 )
@@ -13,50 +14,41 @@ func init() {
 	registry.Register(&conv{})
 }
 
-func (c *conv) Name() string { return "morph-audio" }
-func (c *conv) From() []string {
-	return []string{"mp3", "ogg", "flac", "aac", "m4a", "opus", "wma", "wav"}
-}
-func (c *conv) To() []string { return []string{"wav", "raw", "pcm"} }
+func (c *conv) Name() string   { return "morph-audio" }
+func (c *conv) From() []string { return []string{"wav"} }
+func (c *conv) To() []string   { return []string{"raw"} }
 
 func (c *conv) Convert(in, out string) error {
-	inExt := getExt(in)
-	outExt := getExt(out)
-	if inExt == "wav" && outExt == "raw" {
-		data, err := os.ReadFile(in)
-		if err != nil {
-			return err
-		}
-		if len(data) > 44 {
-			return os.WriteFile(out, data[44:], 0644)
-		}
-		return os.WriteFile(out, data, 0644)
+	data, err := os.ReadFile(in)
+	if err != nil {
+		return err
 	}
-	if inExt == "raw" && outExt == "wav" {
-		data, err := os.ReadFile(in)
-		if err != nil {
-			return err
-		}
-		hdr := make([]byte, 44)
-		// minimal header placeholder
-		copy(hdr[0:4], "RIFF")
-		copy(hdr[8:12], "WAVE")
-		copy(hdr[12:16], "fmt ")
-		return os.WriteFile(out, append(hdr, data...), 0644)
+	samples, err := wavSamples(data)
+	if err != nil {
+		return err
 	}
-	return os.ErrNotExist
+	return os.WriteFile(out, samples, 0644)
 }
 
-func getExt(path string) string {
-	for i := len(path) - 1; i >= 0; i-- {
-		if path[i] == '.' {
-			return strings.ToLower(path[i+1:])
+// wavSamples returns the contents of the data chunk, which may come after
+// other chunks such as metadata.
+func wavSamples(data []byte) ([]byte, error) {
+	if len(data) < 12 || string(data[:4]) != "RIFF" || string(data[8:12]) != "WAVE" {
+		return nil, errors.New("not a valid wav file")
+	}
+	for rest := data[12:]; len(rest) >= 8; {
+		size := uint64(binary.LittleEndian.Uint32(rest[4:8]))
+		id, body := string(rest[:4]), rest[8:]
+		if id == "data" {
+			return body[:min(size, uint64(len(body)))], nil
 		}
-		if path[i] == '/' || path[i] == '\\' {
+		size += size % 2 // chunks are padded to an even length
+		if size > uint64(len(body)) {
 			break
 		}
+		rest = body[size:]
 	}
-	return ""
+	return nil, errors.New("not a valid wav file: no audio data")
 }
 
 type Conv = conv
