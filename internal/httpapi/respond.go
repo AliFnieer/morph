@@ -1,8 +1,6 @@
 package httpapi
 
 import (
-	"net/http"
-
 	"github.com/gin-gonic/gin"
 )
 
@@ -97,8 +95,4 @@ func contentTypeFor(format string) string {
 		return ct
 	}
 	return "application/octet-stream"
-}
-
-func statusText(status int) string {
-	return http.StatusText(status)
 }
