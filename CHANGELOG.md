@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Write valid PDFs from text, Markdown, and HTML, split over as many pages as
+  needed.
 - Render Markdown when converting to HTML instead of copying the source.
 - Use the source format for piped input (`--in -`), and detect it for JSON and
   known binary formats when `--from` is omitted.
