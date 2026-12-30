@@ -102,12 +102,6 @@ func TestMD2(t *testing.T) {
 	rm(t, "--in", filepath.Join(dir, "r.md"), "--to", "txt", "--out", filepath.Join(dir, "r.txt"))
 }
 
-func TestXML2(t *testing.T) {
-	dir := t.TempDir()
-	os.WriteFile(filepath.Join(dir, "d.xml"), []byte("<r><a>1</a></r>"), 0644)
-	rm(t, "--in", filepath.Join(dir, "d.xml"), "--to", "json", "--out", filepath.Join(dir, "d.json"))
-}
-
 func TestENV2(t *testing.T) {
 	dir := t.TempDir()
 	os.WriteFile(filepath.Join(dir, ".env"), []byte("A=1\nB=2\n"), 0644)
@@ -130,7 +124,6 @@ func TestArchiveMulti2(t *testing.T) {
 	}
 	rm(t, "--in", z, "--to", "tar.gz", "--out", filepath.Join(dir, "t.tgz"))
 	rm(t, "--in", filepath.Join(dir, "t.tgz"), "--to", "tar.xz", "--out", filepath.Join(dir, "t.tar.xz"))
-	rm(t, "--in", filepath.Join(dir, "t.tgz"), "--to", "tar.bz2", "--out", filepath.Join(dir, "t.tar.bz2"))
 }
 
 func TestQuiet2(t *testing.T) {

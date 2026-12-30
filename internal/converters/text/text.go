@@ -23,6 +23,21 @@ func (c *conv) To() []string {
 	return []string{"txt", "json", "csv", "md"}
 }
 
+// Supports leaves out pairs where copying the text would not produce the
+// target format, such as md -> json.
+func (c *conv) Supports(from, to string) bool {
+	switch to {
+	case "json":
+		return from == "csv"
+	case "csv":
+		return from == "json"
+	case "md":
+		return from == "txt"
+	default:
+		return true
+	}
+}
+
 func (c *conv) Convert(in, out string) error {
 	data, err := os.ReadFile(in)
 	if err != nil {

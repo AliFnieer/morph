@@ -21,10 +21,17 @@ func init() {
 
 func (c *conv) Name() string { return "morph-data" }
 func (c *conv) From() []string {
-	return []string{"yaml", "yml", "toml", "json", "jsonl", "ndjson", "xml", "ini", "env"}
+	return []string{"yaml", "yml", "toml", "json", "jsonl", "ndjson", "ini", "env"}
 }
 func (c *conv) To() []string {
-	return []string{"yaml", "yml", "toml", "json", "jsonl", "ndjson", "xml", "ini", "txt"}
+	return []string{"yaml", "yml", "toml", "json", "jsonl", "ndjson", "ini", "txt"}
+}
+
+// Supports leaves out lists of records as a source for formats that need a
+// single set of keys.
+func (c *conv) Supports(from, to string) bool {
+	records := from == "jsonl" || from == "ndjson"
+	return !records || (to != "toml" && to != "ini")
 }
 
 func (c *conv) Convert(in, out string) error {
@@ -90,12 +97,6 @@ func (c *conv) Convert(in, out string) error {
 			b, _ := json.MarshalIndent(v, "", "  ")
 			return os.WriteFile(out, b, 0644)
 		}
-	} else if inExt == "xml" {
-		if outExt == "json" {
-			m := map[string]string{"raw_xml": string(data)}
-			b, _ := json.MarshalIndent(m, "", "  ")
-			return os.WriteFile(out, b, 0644)
-		}
 	} else {
 		// try as text
 		v = string(data)
@@ -135,10 +136,6 @@ func (c *conv) Convert(in, out string) error {
 		jb, _ := json.Marshal(v)
 		return os.WriteFile(out, append(jb, '\n'), 0644)
 	}
-	if outExt == "xml" {
-		s := "<root>" + string(data) + "</root>"
-		return os.WriteFile(out, []byte(s), 0644)
-	}
 	if outExt == "ini" || outExt == "env" {
 		if m, ok := v.(map[string]interface{}); ok {
 			var b strings.Builder
@@ -160,6 +157,9 @@ func (c *conv) Convert(in, out string) error {
 			}
 			return os.WriteFile(out, []byte(b.String()), 0644)
 		}
+	}
+	if outExt == "ini" || outExt == "env" {
+		return errors.New("ini output needs a single set of keys, not a list")
 	}
 	if outExt == "txt" {
 		if s, ok := v.(string); ok {

@@ -10,12 +10,9 @@ import (
 	_ "github.com/AliFnieer/morph/internal/converters/html"
 	_ "github.com/AliFnieer/morph/internal/converters/image"
 	_ "github.com/AliFnieer/morph/internal/converters/odf"
-	_ "github.com/AliFnieer/morph/internal/converters/office"
 	_ "github.com/AliFnieer/morph/internal/converters/ooxml"
 	_ "github.com/AliFnieer/morph/internal/converters/pdf"
-	_ "github.com/AliFnieer/morph/internal/converters/raw"
 	_ "github.com/AliFnieer/morph/internal/converters/rtf"
 	_ "github.com/AliFnieer/morph/internal/converters/text"
 	_ "github.com/AliFnieer/morph/internal/converters/vector"
-	_ "github.com/AliFnieer/morph/internal/converters/video"
 )

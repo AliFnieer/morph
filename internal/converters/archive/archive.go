@@ -5,6 +5,7 @@ import (
 	"archive/zip"
 	"compress/bzip2"
 	"compress/gzip"
+	"fmt"
 	"io"
 	"os"
 	"path/filepath"
@@ -22,47 +23,53 @@ func init() {
 
 func (c *conv) Name() string { return "morph-archive" }
 func (c *conv) From() []string {
-	return []string{"zip", "tar", "gz", "tgz", "tar.gz", "xz", "tar.xz", "bz2", "tbz2", "tar.bz2"}
+	return []string{"zip", "tgz", "tar.gz", "tar.xz", "tbz2", "tar.bz2"}
 }
 func (c *conv) To() []string {
-	return []string{"zip", "tar", "gz", "tgz", "tar.gz", "xz", "tar.xz", "bz2", "tbz2", "tar.bz2"}
+	return []string{"tar", "tgz", "tar.gz", "tar.xz"}
+}
+
+// Supports leaves out the pairs that have no implementation.
+func (c *conv) Supports(from, to string) bool {
+	switch from {
+	case "tgz", "tar.gz":
+		return true
+	default:
+		return to == "tgz" || to == "tar.gz"
+	}
 }
 
 func (c *conv) Convert(in, out string) error {
 	inExt := normalizeExt(in)
 	outExt := normalizeExt(out)
-	if inExt == outExt {
-		data, err := os.ReadFile(in)
-		if err != nil {
-			return err
+	switch inExt {
+	case "zip":
+		if outExt == "tar.gz" {
+			return zipToTarGz(in, out)
 		}
-		return os.WriteFile(out, data, 0644)
-	}
-	if inExt == "zip" && (outExt == "tar" || outExt == "tgz" || outExt == "tar.gz") {
-		return zipToTarGz(in, out)
-	}
-	if inExt == "tar.gz" || inExt == "tgz" {
-		if outExt == "tar" {
+	case "tar.gz":
+		switch outExt {
+		case "tar":
 			return decompressGzipToTar(in, out)
-		}
-		if outExt == "tar.xz" {
+		case "tar.xz":
 			return tarGzToTarXz(in, out)
+		case "tar.gz": // tgz is another name for tar.gz
+			data, err := os.ReadFile(in)
+			if err != nil {
+				return err
+			}
+			return os.WriteFile(out, data, 0644)
 		}
-		if outExt == "tar.bz2" || outExt == "tbz2" {
-			return tarGzToTarBz2(in, out)
+	case "tar.xz":
+		if outExt == "tar.gz" {
+			return tarXzToTarGz(in, out)
+		}
+	case "tar.bz2":
+		if outExt == "tar.gz" {
+			return tarBz2ToTarGz(in, out)
 		}
 	}
-	if inExt == "tar.xz" && (outExt == "tar.gz" || outExt == "tgz") {
-		return tarXzToTarGz(in, out)
-	}
-	if inExt == "tar.bz2" && (outExt == "tar.gz" || outExt == "tgz") {
-		return tarBz2ToTarGz(in, out)
-	}
-	data, err := os.ReadFile(in)
-	if err != nil {
-		return err
-	}
-	return os.WriteFile(out, data, 0644)
+	return fmt.Errorf("cannot convert %s to %s", inExt, outExt)
 }
 
 func zipToTarGz(in, out string) error {
@@ -153,34 +160,6 @@ func tarGzToTarXz(in, out string) error {
 	return xw.Close()
 }
 
-func tarGzToTarBz2(in, out string) error {
-	f, err := os.Open(in)
-	if err != nil {
-		return err
-	}
-	defer f.Close()
-	gzr, err := gzip.NewReader(f)
-	if err != nil {
-		return err
-	}
-	defer gzr.Close()
-	tarData, err := io.ReadAll(gzr)
-	if err != nil {
-		return err
-	}
-	of, err := os.Create(out)
-	if err != nil {
-		return err
-	}
-	defer of.Close()
-	bw := bzip2Writer(of)
-	if _, err := bw.Write(tarData); err != nil {
-		return err
-	}
-	// bzip2 writer doesn't need close in this form, but ensure flush
-	return nil
-}
-
 func tarXzToTarGz(in, out string) error {
 	f, err := os.Open(in)
 	if err != nil {
@@ -230,22 +209,16 @@ func tarBz2ToTarGz(in, out string) error {
 	return gw.Close()
 }
 
-func bzip2Writer(w io.Writer) io.Writer {
-	// compress/bzip2 doesn't have writer in stdlib; use simplified approach - copy as-is for now
-	// better to just write
-	return w
-}
-
 func normalizeExt(path string) string {
 	name := filepath.Base(path)
 	name = strings.ToLower(name)
-	if strings.HasSuffix(name, ".tar.gz") {
+	if strings.HasSuffix(name, ".tar.gz") || strings.HasSuffix(name, ".tgz") {
 		return "tar.gz"
 	}
 	if strings.HasSuffix(name, ".tar.xz") {
 		return "tar.xz"
 	}
-	if strings.HasSuffix(name, ".tar.bz2") {
+	if strings.HasSuffix(name, ".tar.bz2") || strings.HasSuffix(name, ".tbz2") {
 		return "tar.bz2"
 	}
 	for i := len(name) - 1; i >= 0; i-- {

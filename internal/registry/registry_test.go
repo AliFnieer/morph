@@ -87,17 +87,16 @@ func TestAllPairsAndCount(t *testing.T) {
 
 func TestCategory(t *testing.T) {
 	cases := map[string]string{
-		"stdlib-image":     "Images",
-		"x/image":          "Images",
-		"oksvg":            "Vector",
-		"morph-data":       "Data/Config",
-		"stdlib-text":      "Text/Markup",
-		"morph-pdf":        "Documents",
-		"morph-ooxml":      "Office (OOXML)",
-		"morph-archive":    "Archives",
-		"morph-audio":      "Audio",
-		"morph-video-stub": "Video",
-		"unknown":          "Other",
+		"stdlib-image":  "Images",
+		"x/image":       "Images",
+		"oksvg":         "Vector",
+		"morph-data":    "Data/Config",
+		"stdlib-text":   "Text/Markup",
+		"morph-pdf":     "Documents",
+		"morph-ooxml":   "Office (OOXML)",
+		"morph-archive": "Archives",
+		"morph-audio":   "Audio",
+		"unknown":       "Other",
 	}
 	for name, want := range cases {
 		if got := category(name); got != want {

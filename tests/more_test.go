@@ -92,12 +92,6 @@ func TestMDConv(t *testing.T) {
 	runMorph2(t, "--in", filepath.Join(dir, "r.md"), "--to", "pdf", "--out", filepath.Join(dir, "r.pdf"))
 }
 
-func TestXMLConv(t *testing.T) {
-	dir := t.TempDir()
-	os.WriteFile(filepath.Join(dir, "d.xml"), []byte("<r><a>1</a></r>"), 0644)
-	runMorph2(t, "--in", filepath.Join(dir, "d.xml"), "--to", "json", "--out", filepath.Join(dir, "d.json"))
-}
-
 func TestENVConv(t *testing.T) {
 	dir := t.TempDir()
 	os.WriteFile(filepath.Join(dir, ".env"), []byte("A=1\nB=2\n"), 0644)
@@ -120,7 +114,6 @@ func TestArchiveMulti(t *testing.T) {
 	}
 	runMorph2(t, "--in", z, "--to", "tar.gz", "--out", filepath.Join(dir, "t.tgz"))
 	runMorph2(t, "--in", filepath.Join(dir, "t.tgz"), "--to", "tar.xz", "--out", filepath.Join(dir, "t.tar.xz"))
-	runMorph2(t, "--in", filepath.Join(dir, "t.tgz"), "--to", "tar.bz2", "--out", filepath.Join(dir, "t.tar.bz2"))
 }
 
 func TestQuietFlag(t *testing.T) {
