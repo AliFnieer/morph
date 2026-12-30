@@ -35,7 +35,14 @@ func (c *conv) Convert(in, out string) error {
 		s = strings.ReplaceAll(s, "&gt;", ">")
 		return os.WriteFile(out, []byte(s), 0644)
 	}
-	if inExt == "txt" || inExt == "md" {
+	if inExt == "md" {
+		b, err := markdownToHTML(data)
+		if err != nil {
+			return err
+		}
+		return os.WriteFile(out, b, 0644)
+	}
+	if inExt == "txt" {
 		s := "<html><body><pre>" + htmlEscape(string(data)) + "</pre></body></html>"
 		return os.WriteFile(out, []byte(s), 0644)
 	}

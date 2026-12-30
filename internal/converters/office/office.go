@@ -13,8 +13,11 @@ func init() {
 }
 
 func (c *conv) Name() string { return "morph-office-minimal" }
+
+// From leaves out md: this converter only copies bytes, and would otherwise be
+// picked over the HTML converter for md -> html.
 func (c *conv) From() []string {
-	return []string{"txt", "csv", "json", "md", "html"}
+	return []string{"txt", "csv", "json", "html"}
 }
 func (c *conv) To() []string {
 	return []string{"txt", "csv", "json", "md", "html"}
